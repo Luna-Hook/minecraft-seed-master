@@ -1,0 +1,25 @@
+{
+  "url": "https://github.com/xpple/cubiomes",
+  "revision": "c99af1afdb4e4a17300e8ee281fdf72f646dda01",
+  "files": {
+    "biomes.h": "4040d57f9df7730781ecfe25a8a99c44472a90c2f8f6d120965cb26f0e192b03",
+    "biomes.c": "d98e92dfa393e64f7f2ba02b1ba27c2a9b64cf5f58c791faaa7fce89e77e842a",
+    "biomenoise.h": "da9cc206cd12952c071b1f8b1c17f47bfcfab52d36246f3d6c32535a63d0f919",
+    "biomenoise.c": "8916f757110d2e552ccf7af3a4359977208e59c62c026863704cf05fe20c00f1",
+    "noise.h": "0588122a17a4fc51bc29e244192c3c31f9f92d5ea6d07daf624f90c42bdb8b7a",
+    "noise.c": "501e03a57485b4e7671972996d0d3922df15dea6a9953365c7971163c1944614",
+    "layers.h": "b8925430d5d8b9240bbbf30edc36acb4098070c59855d838bd6117a13310df58",
+    "layers.c": "8a40fdff772631ad15ee936271765a7f475bd3465a09fb2ceee523659d24e5db",
+    "rng.h": "53ca4ff27a6b3fb6604cf369ecc5f449cc089022ae91f2a4b5696e5dd972800e",
+    "tables/btree18.h": "c7bbd595cf096f471f88b3f279941b69e4cbb2f320dfdf531f4a6aeaa0095fad",
+    "tables/btree192.h": "9447413e158d57348262faf62d91576973e39d682488f188a1aee8abe369416d",
+    "tables/btree19.h": "a5dc2ad87a80436fc80816dc62060e784d8a4b6a33284e429ae71f46fb11d916",
+    "tables/btree20.h": "8efd25b3165f457d30f9f7fe41f565cba842aa8513038a7e5ed273e481f2aa3b",
+    "tables/btree21wd.h": "ce8cc83f9be7e2bd6e61589bfb5c401451ac01c49032f51949ad7de0cfb303d9",
+    "tables/btree215.h": "c587f5d7291c3d82b36c6e486e62ac7bb082db8b38a0b5b305060b07f76a86ba",
+    "tables/btree262.h": "8d6d91ca150a8f2cda8c45bea6cad0769fedc8e8b1105acade63bf62dda17053",
+    "tables/btree263.h": "8e9bf36752bb752104c8a07f854a3f8fa49d12fa76c55ce4888948e3ddd3727d",
+    "tables/btree264.h": "19e9b344ba27dd9b3d337b29b30ac699bc26817da1c9afd66959e6e8ecb11619",
+    "LICENSE": "894d391566a3bb235b1df6c278960b2083769076b0199a0a367c771b05a74120"
+  }
+}

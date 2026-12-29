@@ -1,11 +1,40 @@
 # Minecraft Seed Master
 
-A browser-based Minecraft Java seed toolkit. [Open Seed Master](https://luna-hook.github.io/minecraft-seed-master/).
+A static Java Edition seed map, biome locator, bounded seed finder and Anvil file lookup. The standalone deployment is the entire dist directory. It works at the site root or under a subdirectory. Use HTTPS or serve it on loopback with `python3 -m http.server --bind 127.0.0.1 --directory dist 8000`. Open http://127.0.0.1:8000/. Modern browsers with BigInt, WebAssembly and Web Workers are required. Compressed level.dat files require DecompressionStream. No build, API key, game installation or background service is required to run the site.
 
-- **Seed Map** explores biomes and supported structures across Minecraft Java versions and dimensions.
-- **Seed Locator** searches for biome areas, combinations and supported structures.
-- **Seed File Lookup** converts block, chunk and Anvil region coordinates, including negative coordinates.
+## Entry points and Workbench migration
 
-The application is static and runs locally in the browser, including the supplied WebAssembly biome and feature engines. Use any HTTP static file server (for example, `python3 -m http.server 8000`) from this directory; the file:// protocol is not recommended because web workers and WebAssembly require HTTP loading. All asset paths are relative so the same files work on GitHub Pages.
+- The three direct links are [Seed Map](https://luna-hook.github.io/minecraft-seed-master/#map), [Seed Locator](https://luna-hook.github.io/minecraft-seed-master/#locator) and [Seed File Lookup](https://luna-hook.github.io/minecraft-seed-master/#file). Use these clean routes for migration links. Do not add a seed, pasted path, folder name or saved settings.
+- A compact link can look like `/#locator?seed=42&version=26.3&dimension=overworld&x=0&y=64&z=0&radius=1024&border=5000&bx=0&bz=0`. Java edition is implicit. Versions also accept Workbench integer IDs. Dimension accepts 0, -1, 1, overworld, nether or end. Border means square half-width, measured from bx and bz. Omit it to use the engine bounds.
+- To transfer Workbench preferences across origins, export the opted-in blockview.seed.v1 JSON object from the old origin and use **Share → Import library or settings** in this site. The object includes world, query, advanced and economy. The new site cannot read the old site's localStorage directly. Bookmarks use a separate backup under Saved.
+- The browser assets in `dist/` are the canonical build output. GitHub Pages serves the mirrored root files. After changing or rebuilding `dist/`, run `node tools/sync-pages.mjs` to update the deployed root assets, and `node tools/sync-pages.mjs --check` to verify they match. The repository includes the engine wrappers, pinned inputs and tests.
+- File Lookup converts between block, chunk, region and .mca names or paths. X/Z use floor division for negative values. Ranges include both endpoints. A region alone identifies 1,024 possible chunks. The grid selects an individual chunk. Switching to a more precise input uses the lowest coordinate of the selected range. Y is optional. It selects a section without changing the file.
+- Select the Java save layout independently of world generation. Modern saves use [Java 26.1 dimension folders](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1). For an unmarked path, choose the dimension and layout manually. Expected paths are relative to a world directory. File existence cannot be checked by a client-side calculator.
+- A direct file lookup does not start a map worker or access saved seeds. The map’s Find file action passes X, Y, Z, the dimension and version in memory. Pasted absolute paths are excluded from summaries and copied links.
 
-The prebuilt WebAssembly engines use Cubiomes; its pinned upstream source and license are identified in `CUBIOMES-LICENSE.txt`. Workbench-derived code retains its license in `WORKBENCH-LICENSE.txt`. Supported versions, dimensions, and approximation limitations are described in the application; structure markers are predictions, not proof of generated blocks.
+The map opens on Java 26.4.1 seed 42. On supported versions, a selected stronghold shows the predicted X/Z bounds of its portal room. Treat its location as an estimate, since creation of the starting chunk is itself predicted. The island condition measures connected land on a biome grid surrounded by ocean biomes. It cannot establish the actual water level around a coastline.
+
+## Accuracy
+
+The fixed-Y generator supports Java 1.18.2, 1.19.2, 1.19.4, 1.20.6, 1.21.1, 1.21.3, 1.21.4, 1.21.11, 26.1.2, 26.2, 26.3, 26.4 and 26.4.1. For each version it exposes the Overworld, Nether and End. Standard vanilla generation only. All structure, variant, cave and terrain indications are predictions. Verify in-game before building. Testing a placement offset does not prove final generation.
+
+- Signed seeds stay in BigInt and WebAssembly i64. Java strings use signed 32-bit UTF-16 hash codes. Out-of-range decimal literals are rejected.
+- Slime chunk rule and block-to-chunk math are deterministic. Structure markers denote predicted starting chunks with biome and available terrain checks. Spawn is estimated. Nearby structures may not generate. Dense layers are culled at low zoom.
+- The biome map is a horizontal slice, independent from water and final surface height. The locator computes four-neighbor components and links between distinct biome patches. Perimeters include the boundary of the scan. Each percentage is shared length divided by the corresponding patch’s perimeter. Near links use intervening blocks on a four-neighbor path. Area and edge length use partial final cells. Width and depth refer to bounding boxes. Measured patches touching scan limits can be incomplete. A one-block recheck of a small group uses an independently generated local window.
+- Overworld climate channels use Cubiomes noise at quart resolution. Climate relief is a depth proxy. Solid column estimates the highest positive base density. Caves show a sampled horizontal density slice at the selected height, including fluids and open sky. No aquifer, decoration, tunnels from carvers or ore vein simulation. The End has biome view only.
+- Searches use one disposable worker. The user can cancel by terminating it. Seed batches check up to 128 random or consecutive signed seeds, wrap at the signed maximum, and stop at twelve matching seeds, 8.5 million biome samples or the time limit. A batch reports a single best match per seed. Per-scan candidates and graph work are bounded. No infinite background search.
+- Unsupported features include Bedrock, other Java versions, modified generation, exact spawn, dungeons, geodes, detailed village building/chest counts and portal frame counts. See REFERENCE.md for the comparison.
+
+## Verification and builds
+
+Run `node --test tests/seed-*.cjs` and `node tests/vanilla.cjs tests`. The latter takes an optional second directory with local vanilla biome probe outputs named client2111.tsv, client2612.tsv, client262.tsv, client263.tsv. The baseline suite also checks precomputed vanilla digests. The checked-in native.tsv is generated by tests/Native.java with vanilla Java 26.3 on a matching local game classpath. The Java 26.4 and 26.4.1 clients use RandomState.createForTesting instead of RandomState.create. The native.tsv rows are identical as sets on all three releases, and rooms.tsv generated by tests/Rooms.java matches byte for byte. The extra structure test can be run for each release with `node tests/vanilla.cjs tests none 260401` (replace 260401 as needed). No Minecraft client, assets or third-party map code are included.
+
+To rebuild the precompiled engines, check out https://github.com/xpple/cubiomes at c99af1afdb4e4a17300e8ee281fdf72f646dda01 and use Zig 0.13.0 on PATH or set ZIG. Run `node tools/build-biomes.mjs /path/to/cubiomes --check` to verify the Workbench artifact and `node tools/build-features.mjs /path/to/cubiomes` for the extra module. The two lock files pin the respective build inputs. The feature module has a 16 MiB maximum heap. Its WASI adapters deny filesystem and output access. No generator network calls are made.
+
+## Provenance
+
+Adapted from [Blockview Workbench](https://github.com/Luna-Hook/blockview-workbench/tree/c244b4c4b86a536867a55603044126f989ea1076) and [Cubiomes](https://github.com/xpple/cubiomes/tree/c99af1afdb4e4a17300e8ee281fdf72f646dda01). MIT notices ship in dist. Independent community tool. Not affiliated with Mojang, Microsoft or Chunkbase.
+
+## Browser QA
+
+The optional Playwright scripts in tests run in fresh headless Chromium contexts. Serve dist on 127.0.0.1 port 49316, make the Playwright package available to Node, and run browser-check.cjs, browser-current.cjs browser-touch.cjs and browser-lookup.cjs from an empty temporary directory. The lookup suite also accepts a public site base URL without a trailing slash for signed-out testing, including a GitHub Pages project path. Set CHROMIUM_BIN for an existing Chromium headless shell. The scripts write screenshots and a synthetic library backup to the current directory. No hosted credentials are required.
