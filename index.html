@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#141a1e" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="Explore Minecraft Java seeds, locate biomes and structures, and convert block and chunk coordinates to Anvil region files in your browser."
+    />
+    <title>Minecraft Seed Master</title>
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="lookup.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="mark.svg" alt="" width="38" height="38" />
+        <div><small>MINECRAFT</small>Seed Master</div>
+      </div>
+      <nav aria-label="Seed tools">
+        <a href="#map" id="mapTab" data-i="map">Seed Map</a>
+        <a href="#locator" id="locatorTab" data-i="search">Seed Locator</a>
+        <a href="#file" id="fileTab" data-i="folder">Seed File Lookup</a>
+      </nav>
+      <div class="actions" id="mapActions">
+        <button id="library" data-i="bookmark">Saved</button
+        ><button id="help" data-i="help" title="Accuracy and shortcuts"></button
+        ><button class="primary" id="share" data-i="share">Share</button>
+      </div>
+      <div class="actions" id="fileActions" hidden>
+        <button id="linkLookup" data-i="share" title="Copy tool link without input data">Copy tool link</button>
+      </div>
+    </header>
+    <main id="workspace" hidden>
+      <aside id="sidebar">
+        <div class="section">
+          <div class="row">
+            <h2>World seed</h2>
+            <button id="load" data-i="upload" class="link">Load .dat</button
+            ><button id="save" title="Save this seed" class="link" data-i="bookmark"></button>
+          </div>
+          <form id="seedForm" class="row">
+            <div class="field">
+              <input
+                id="seed"
+                aria-label="World seed"
+                maxlength="256"
+                required
+                spellcheck="false"
+                autocomplete="off"
+              /><button title="Apply seed" data-i="check"></button>
+            </div>
+            <button type="button" id="random" title="Random seed" data-i="dice"></button>
+          </form>
+          <div class="pair">
+            <label>Edition &amp; version<select id="version"></select></label
+            ><label
+              >Dimension<select id="dim">
+                <option value="0">Overworld</option>
+                <option value="-1">Nether</option>
+                <option value="1">The End</option>
+              </select></label
+            >
+          </div>
+          <details id="worldSettings">
+            <summary>Height &amp; world border</summary>
+            <div class="row">
+              <label>Block Y<input id="y" type="number" value="64" /></label
+              ><label
+                >Border radius<input type="number" placeholder="Off" id="border" min="1" max="29999984"
+              /></label>
+            </div>
+            <div class="pair" id="bounds">
+              <label>Border X<input id="bx" type="number" value="0" /></label
+              ><label>Border Z<input id="bz" type="number" value="0" /></label>
+            </div>
+          </details>
+        </div>
+        <div id="mapPanel">
+          <div class="section">
+            <div class="row">
+              <h2>Map view</h2>
+              <span class="sub" id="height"></span>
+            </div>
+            <div id="layers"></div>
+            <div id="layerOptions" class="row"></div>
+            <p id="layerNote"></p>
+            <details id="highlight">
+              <summary>Highlight biomes <span id="count"></span></summary>
+              <input id="filter" type="search" placeholder="Filter biomes" aria-label="Filter biomes" />
+              <div id="biomes"></div>
+              <button id="clearHighlights" class="link">Clear highlights</button>
+            </details>
+          </div>
+          <div class="section">
+            <div class="row">
+              <h2>Features</h2>
+              <button class="link" id="all">Show all</button
+              ><button class="link" id="none">Hide all</button>
+            </div>
+            <div id="features"></div>
+            <p>Structure markers are predictions. Select a marker for its chunk and details.</p>
+          </div>
+        </div>
+        <div id="locatorPanel" hidden></div>
+        <div class="section">
+          <label class="toggle"
+            >Remember settings<input type="checkbox" role="switch" id="remember"
+          /></label>
+          <p id="storage">Saved worlds and notes stay in this browser.</p>
+          <button class="link" id="accuracy">Accuracy, privacy &amp; credits</button>
+        </div>
+      </aside>
+      <section id="stage" aria-label="Interactive world map">
+        <canvas
+          id="canvas"
+          tabindex="0"
+          aria-label="World map. Drag to pan, use plus and minus to zoom, or select a point to inspect."
+        ></canvas>
+        <form id="jump" class="float">
+          <label>X<input id="x" type="number" required /></label
+          ><label>Z<input id="z" type="number" required /></label
+          ><button title="Go to coordinates" data-i="cross"></button>
+        </form>
+        <div class="float" id="compass">
+          <button id="north" title="Reset north">
+            <span>N</span
+            ><svg viewBox="0 0 24 24" width="25" height="25">
+              <path fill="#fd785a" d="M12 0 4 15 12 11 20 15Z" />
+              <path fill="#e6e9ea" d="M12 24 4 15 12 11 20 15Z" />
+            </svg>
+          </button>
+        </div>
+        <div id="tools" class="float stack">
+          <button data-i="pin" id="pin" title="Place marker"></button
+          ><button id="area" data-i="area" title="Draw area"></button
+          ><button data-i="ruler" id="measure" title="Measure distance"></button>
+          <button id="grid" data-i="grid" title="Grid settings"></button
+          ><button id="expand" data-i="expand" title="Expand map"></button>
+        </div>
+        <div id="zoom" class="float stack">
+          <button data-i="plus" id="plus" title="Zoom in"></button
+          ><button data-i="minus" id="minus" title="Zoom out"></button
+          ><button data-i="rotate" id="rotate" title="Rotate 45°"></button
+          ><button data-i="home" id="home" title="Go to origin"></button>
+        </div>
+        <div class="float" id="info"></div>
+        <div class="float" id="status" role="status"></div>
+        <div class="float" id="scale"></div>
+        <div class="float" id="popup" hidden></div>
+        <div id="toolbar" class="float row" hidden></div>
+        <div class="float row" id="resultbar" hidden></div>
+        <button id="drawer" class="float" data-i="layers">Settings</button>
+      </section>
+    </main>
+    <main id="lookup" class="lookup" aria-labelledby="fileTab" hidden>
+      <div class="lookup-layout">
+        <div class="lookup-source">
+          <div class="lookup-heading">
+            <h1>Seed File Lookup</h1>
+            <p>Find an Anvil file from Java coordinates or check which blocks a file covers.</p>
+          </div>
+          <form id="region-form" class="lookup-panel" autocomplete="off" novalidate>
+            <div class="lookup-title">
+              <h2>Start with</h2>
+              <button type="button" id="region-example" class="link">Reset example</button>
+            </div>
+            <fieldset id="region-modes">
+              <legend class="lookup-hidden">Coordinate or file input</legend>
+              <label><input type="radio" name="mode" value="block" checked /><span>Block</span></label>
+              <label><input type="radio" name="mode" value="chunk" /><span>Chunk</span></label>
+              <label><input type="radio" name="mode" value="region" /><span>Region</span></label>
+              <label><input type="radio" name="mode" value="file" /><span>File</span></label>
+            </fieldset>
+            <div id="region-nums" class="lookup-nums">
+              <label
+                >X<input
+                  id="region-x"
+                  aria-describedby="region-hint"
+                  type="text"
+                  value="-1"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  maxlength="64"
+              /></label>
+              <label id="region-y-wrap"
+                >Y <small>optional</small
+                ><input id="region-y" type="text" value="64" spellcheck="false" maxlength="64"
+              /></label>
+              <label
+                >Z<input id="region-z" type="text" value="512" spellcheck="false" maxlength="64"
+              /></label>
+            </div>
+            <label id="region-file-wrap" hidden
+              >Filename or path<input
+                id="region-file"
+                aria-describedby="region-hint"
+                type="text"
+                autocapitalize="off"
+                spellcheck="false"
+                placeholder="r.-1.1.mca"
+                maxlength="4096"
+            /></label>
+            <p class="lookup-note" id="region-hint">
+              Paste X Z or X Y Z into the X field. Fractions round down.
+            </p>
+            <label
+              >Dimension<select id="region-dimension">
+                <option value="overworld">Overworld</option>
+                <option value="the_nether">Nether</option>
+                <option value="the_end">End</option>
+              </select></label
+            >
+            <label
+              >Save layout<select id="region-layout">
+                <option value="modern">Java 26.1 and later</option>
+                <option value="legacy">Java through 1.21.11</option>
+              </select></label
+            >
+            <div id="region-error" role="alert" hidden></div>
+            <div class="lookup-actions">
+              <button type="submit" class="primary">Show location</button>
+              <button type="button" id="region-center" hidden>Use map center</button>
+            </div>
+            <p class="lookup-note">
+              No seed or upload needed. Inputs stay in this tab. Changing dimensions keeps X and Z unchanged.
+            </p>
+          </form>
+          <details class="lookup-panel lookup-help">
+            <summary>How region files work</summary>
+            <p>
+              A chunk spans 16 × 16 blocks. Each region file has space for 32 × 32 chunks, or 512 × 512
+              blocks.
+            </p>
+            <p>
+              Divide a block coordinate by 16 for a chunk or by 512 for a region. Always round down.
+              Block −1 is in chunk −1, region −1, at local chunk 31.
+            </p>
+            <p>
+              Y selects a 16-block section inside a chunk. The same region file covers the entire
+              height. The file’s slot index is local X + 32 × local Z, counting from zero.
+            </p>
+            <p>
+              In
+              <a
+                href="https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1"
+                target="_blank"
+                rel="noreferrer"
+                >Java 26.1</a
+              >
+              the three vanilla dimensions moved into separate folders under
+              <code>dimensions/minecraft</code>. Older saves use the world root, <code>DIM-1</code> or
+              <code>DIM1</code>.
+            </p>
+          </details>
+        </div>
+        <div id="region-result" role="region" class="lookup-output" tabindex="-1" aria-label="Coordinate results">
+          <section class="lookup-panel">
+            <div class="lookup-title">
+              <div>
+                <span id="region-kicker">Region file</span>
+                <h2 id="region-name" aria-live="polite" aria-atomic="true"></h2>
+              </div>
+              <button type="button" id="region-copy-name">Copy filename</button>
+            </div>
+            <div class="lookup-breakdown">
+              <div>
+                <table aria-label="Coordinates and inclusive ranges">
+                  <thead>
+                    <tr>
+                      <th scope="col">Coordinates</th>
+                      <th scope="col">X</th>
+                      <th scope="col">Z</th>
+                    </tr>
+                  </thead>
+                  <tbody id="region-table"></tbody>
+                </table>
+                <p class="lookup-note" id="region-section"></p>
+                <p class="lookup-note" id="region-warning" hidden></p>
+                <div class="lookup-actions">
+                  <button type="button" id="region-copy-chunk">Copy chunk</button>
+                  <button type="button" id="region-copy-all">Copy summary</button>
+                </div>
+              </div>
+              <div class="lookup-diagram">
+                <div class="lookup-diagram-title"><span>Local chunks · 32 × 32</span><span>North ↑</span></div>
+                <canvas
+                  id="region-grid"
+                  width="512"
+                  height="512"
+                  tabindex="0"
+                  role="button"
+                  aria-label="Region grid. Use arrow keys to move, then Enter to inspect a chunk."
+                  aria-describedby="region-probe"
+                ></canvas>
+                <p id="region-probe" role="status"></p>
+                <p class="lookup-note">Tap a square or use arrows and Enter to inspect a chunk.</p>
+              </div>
+            </div>
+          </section>
+          <section class="lookup-panel">
+            <div class="lookup-title"><h2>Paths from the world folder</h2></div>
+            <div id="region-paths"></div>
+            <p class="lookup-note">
+              These paths are relative to your world folder. Seed Master can’t check if a file exists. Older versions and custom servers may use different folders.
+            </p>
+          </section>
+          <p class="lookup-feedback" id="region-feedback" role="status"></p>
+        </div>
+      </div>
+    </main>
+    <dialog id="modal">
+      <div class="row">
+        <h2 id="dialogTitle"></h2>
+        <button id="close" data-i="x" title="Close"></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <output id="toast" role="status" hidden></output><input type="file" id="file" hidden />
+    <script src="seed-engine.js"></script>
+    <script src="world.js"></script>
+    <script src="icons.js"></script>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+    <script src="explore.js"></script>
+    <script src="locator.js"></script>
+    <script src="anvil.js"></script>
+    <script src="file-lookup.js"></script>
+    <script src="start.js"></script>
+  </body>
+</html>
